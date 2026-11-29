@@ -14,7 +14,6 @@ import 'screens/auth/login_screen.dart';
 import 'screens/requester/new_request/new_request_screen.dart';
 import 'screens/admin/user_management_screen.dart';
 import 'screens/auth/set_password_screen.dart';
-import 'screens/secretary/request_history_screen.dart';
 
 import 'dart:async';
 

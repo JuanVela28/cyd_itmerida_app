@@ -16,7 +16,6 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
 
   String _password = '';
-  String _confirmation = '';
 
   bool _isSaving = false;
   bool _showPassword = false;
@@ -170,7 +169,6 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                           const SizedBox(height: 16),
 
                           TextFormField(
-                            onChanged: (value) => _confirmation = value,
                             obscureText: !_showConfirmation,
                             decoration: InputDecoration(
                               labelText: 'Confirmar contraseña',
