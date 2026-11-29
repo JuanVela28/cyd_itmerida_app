@@ -6,12 +6,17 @@ import '../../shared/models/schedule_event_model.dart';
 import 'create_event_screen.dart';
 import 'event_detail_sheet.dart';
 import '../../shared/widgets/institutional_logos.dart';
+import '../../shared/widgets/role_account_header.dart';
 
 class ScheduleScreen extends StatefulWidget {
-  /// Permite ocultar el botón '+' si quien entra es rol 'staff' (solo consulta)
   final bool canCreateEvents;
+  final String? roleLabel;
 
-  const ScheduleScreen({super.key, this.canCreateEvents = true});
+  const ScheduleScreen({
+    super.key,
+    this.canCreateEvents = true,
+    this.roleLabel,
+  });
 
   @override
   State<ScheduleScreen> createState() => _ScheduleScreenState();
@@ -149,12 +154,41 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Identidad institucional compartida por todos los roles.
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 12, 24, 0),
-              child: Center(
-                child: InstitutionalLogos(height: 44, withBackground: true),
+
+            // Encabezado institucional con navegación.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 24, 0),
+              child: Row(
+                children: [
+                  if (Navigator.of(context).canPop())
+                    IconButton(
+                      tooltip: 'Regresar al panel',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppColors.primaryGuinda,
+                      ),
+                    ),
+
+                  const Expanded(
+                    child: Center(
+                      child: InstitutionalLogos(
+                        height: 44,
+                        withBackground: true,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+
+            if (widget.roleLabel != null)
+              RoleAccountHeader(
+                roleLabel: widget.roleLabel!,
+                description: widget.canCreateEvents
+                    ? 'Gestiona la programación de actividades institucionales.'
+                    : 'Consulta las actividades de la agenda institucional.',
+              ),
             // 1. Encabezado superior (Mes/Año, Título "Agenda" y botón '+')
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),

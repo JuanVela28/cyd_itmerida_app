@@ -7,7 +7,9 @@ import '../../features/schedule/schedule_service.dart';
 import '../../shared/widgets/institutional_logos.dart';
 
 class RequestManagementScreen extends StatefulWidget {
-  const RequestManagementScreen({super.key});
+  final bool canChangeStatus;
+
+  const RequestManagementScreen({super.key, this.canChangeStatus = true});
 
   @override
   State<RequestManagementScreen> createState() =>
@@ -87,8 +89,11 @@ class _RequestManagementScreenState extends State<RequestManagementScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) =>
-          _RequestDetailBottomSheet(request: req, service: _service),
+      builder: (_) => _RequestDetailBottomSheet(
+        request: req,
+        service: _service,
+        canChangeStatus: widget.canChangeStatus,
+      ),
     );
 
     if (changed == true) {
@@ -373,10 +378,12 @@ class _RequestManagementScreenState extends State<RequestManagementScreen> {
 class _RequestDetailBottomSheet extends StatefulWidget {
   final AdminRequestModel request;
   final RequestManagementService service;
+  final bool canChangeStatus;
 
   const _RequestDetailBottomSheet({
     required this.request,
     required this.service,
+    required this.canChangeStatus,
   });
 
   @override
@@ -782,9 +789,9 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
 
           const SizedBox(height: 14),
 
-          if (_isProcessing)
+          if (widget.canChangeStatus && _isProcessing)
             const CircularProgressIndicator(color: AppColors.primaryGuinda)
-          else
+          else if (widget.canChangeStatus)
             Row(
               children: [
                 Expanded(

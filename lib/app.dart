@@ -1,3 +1,6 @@
+import 'screens/shared/role_dashboard_screen.dart';
+import 'screens/secretary/request_history_screen.dart';
+
 import 'package:cyd_itmerida_app/screens/admin/admin_dashboard_screen.dart';
 import 'package:cyd_itmerida_app/screens/admin/request_management_screen.dart';
 import 'package:cyd_itmerida_app/screens/secretary/schedule_screen.dart';
@@ -11,6 +14,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/requester/new_request/new_request_screen.dart';
 import 'screens/admin/user_management_screen.dart';
 import 'screens/auth/set_password_screen.dart';
+import 'screens/secretary/request_history_screen.dart';
 
 import 'dart:async';
 
@@ -108,8 +112,8 @@ final GoRouter _router = GoRouter(
 
       final hasAccess = switch (role) {
         'admin' => path == '/admin' || path.startsWith('/admin/'),
-        'secretary' => path == '/secretary',
-        'staff' => path == '/staff',
+        'secretary' => path == '/secretary' || path.startsWith('/secretary/'),
+        'staff' => path == '/staff' || path.startsWith('/staff/'),
         'requester' => path == '/requester' || path.startsWith('/requester/'),
         _ => false,
       };
@@ -144,19 +148,49 @@ final GoRouter _router = GoRouter(
       path: '/admin/requests',
       builder: (context, state) => const RequestManagementScreen(),
     ),
-
+    GoRoute(
+      path: '/admin/history',
+      builder: (context, state) => const RequestHistoryScreen(),
+    ),
     GoRoute(
       path: '/admin/users',
       builder: (context, state) => const UserManagementScreen(),
     ),
 
+    // ==================================
+    // SECRETARÍA
+    // ==================================
     GoRoute(
       path: '/secretary',
-      builder: (context, state) => const ScheduleScreen(),
+      builder: (context, state) => const SecretaryDashboardScreen(),
     ),
 
     GoRoute(
+      path: '/secretary/schedule',
+      builder: (context, state) => const ScheduleScreen(canCreateEvents: true),
+    ),
+
+    GoRoute(
+      path: '/secretary/requests',
+      builder: (context, state) =>
+          const RequestManagementScreen(canChangeStatus: false),
+    ),
+
+    GoRoute(
+      path: '/secretary/history',
+      builder: (context, state) => const RequestHistoryScreen(),
+    ),
+
+    // ==================================
+    // STAFF / PERSONAL
+    // ==================================
+    GoRoute(
       path: '/staff',
+      builder: (context, state) => const StaffDashboardScreen(),
+    ),
+
+    GoRoute(
+      path: '/staff/schedule',
       builder: (context, state) => const ScheduleScreen(canCreateEvents: false),
     ),
 
