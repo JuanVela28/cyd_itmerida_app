@@ -189,8 +189,6 @@ class RequestManagementService {
     required String newStatus,
     String? note,
   }) async {
-    final userId = _supabase.auth.currentUser?.id;
-
     await _supabase
         .from('requests')
         .update({'status': newStatus})
@@ -200,16 +198,6 @@ class RequestManagementService {
         .from('request_services')
         .update({'status': newStatus})
         .eq('request_id', requestId);
-
-    await _supabase.from('request_history').insert({
-      'request_id': requestId,
-      'user_id': userId,
-      'action': 'Estado actualizado a $newStatus ($folio)',
-      'details': {
-        'new_status': newStatus,
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      },
-    });
   }
 
   /// Agenda una solicitud directamente en schedule_events y la pasa a 'under_review'
@@ -221,8 +209,6 @@ class RequestManagementService {
     required DateTime endTime,
     String? location,
   }) async {
-    final userId = _supabase.auth.currentUser?.id;
-
     await _scheduleService.createEvent(
       requestId: request.id,
       title: title,
@@ -239,17 +225,6 @@ class RequestManagementService {
           .update({'status': 'under_review'})
           .eq('id', request.id);
     }
-
-    await _supabase.from('request_history').insert({
-      'request_id': request.id,
-      'user_id': userId,
-      'action': 'Actividad agendada en calendario (${request.folio})',
-      'details': {
-        'start_time': startTime.toIso8601String(),
-        'end_time': endTime.toIso8601String(),
-        'location': location,
-      },
-    });
   }
 
   /// Genera una URL temporal (1 hora) para descargar o visualizar un adjunto privado

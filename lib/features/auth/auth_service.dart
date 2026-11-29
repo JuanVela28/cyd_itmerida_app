@@ -1,5 +1,15 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class InactiveAccountException implements Exception {
+  const InactiveAccountException();
+
+  @override
+  String toString() {
+    return 'Esta cuenta está desactivada. '
+        'Contacta al Departamento de Comunicación y Difusión.';
+  }
+}
+
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
@@ -21,17 +31,32 @@ class AuthService {
     return await getCurrentUserRole();
   }
 
+  /// Validates the account status and returns the current role.
   Future<String> getCurrentUserRole() async {
     final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return 'unauthenticated';
 
-    final data = await _supabase
+    if (userId == null) {
+      return 'unauthenticated';
+    }
+
+    // Check the account status directly in Supabase.
+    final isActive = await _supabase.rpc('is_current_account_active');
+
+    if (isActive != true) {
+      // Prevent a deactivated account from staying signed in.
+      await _supabase.auth.signOut();
+
+      throw const InactiveAccountException();
+    }
+
+    // Retrieve the role only after validating account status.
+    final profile = await _supabase
         .from('profiles')
         .select('role')
         .eq('id', userId)
         .single();
 
-    return data['role'] as String;
+    return profile['role'] as String;
   }
 
   Future<String> getCurrentUserName() async {

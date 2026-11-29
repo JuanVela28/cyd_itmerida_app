@@ -179,16 +179,6 @@ class RequestSubmissionService {
       }
 
       // 4. Registrar auditoría inicial en 'request_history'
-      await _supabase.from('request_history').insert({
-        'request_id': requestId,
-        'user_id': user.id,
-        'action': 'Solicitud creada ($folio)',
-        'details': {
-          'folio': folio,
-          'services_count': services.length,
-          'attachments_count': attachments.length,
-        },
-      });
 
       return folio;
     } catch (error) {

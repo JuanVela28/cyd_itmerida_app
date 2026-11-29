@@ -31,6 +31,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   bool _isLoading = true;
 
+  String? _updatingUserId;
   @override
   void initState() {
     super.initState();
@@ -258,6 +259,90 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     );
   }
 
+  /// Confirms and applies account activation or deactivation.
+  Future<void> _confirmToggleUser(ManagedUser user) async {
+    if (_updatingUserId != null || user.role == 'admin') {
+      return;
+    }
+
+    final newStatus = !user.isActive;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(newStatus ? 'Reactivar usuario' : 'Desactivar usuario'),
+          content: Text(
+            newStatus
+                ? '¿Deseas reactivar la cuenta de ${user.fullName}? '
+                      'El usuario podrá volver a iniciar sesión.'
+                : '¿Deseas desactivar la cuenta de ${user.fullName}? '
+                      'No podrá iniciar nuevas sesiones. '
+                      'Sus solicitudes e historial se conservarán.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: newStatus
+                    ? AppColors.primaryGuinda
+                    : AppColors.errorRed,
+              ),
+              child: Text(newStatus ? 'Reactivar' : 'Desactivar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() {
+      _updatingUserId = user.id;
+    });
+
+    try {
+      await _service.setUserActive(userId: user.id, isActive: newStatus);
+
+      if (!mounted) return;
+
+      await _loadUsers(showLoader: false);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            newStatus
+                ? 'Usuario reactivado correctamente.'
+                : 'Usuario desactivado correctamente.',
+          ),
+          backgroundColor: AppColors.primaryGuinda,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      final message = error is StateError
+          ? error.message.toString()
+          : 'No se pudo actualizar el estado del usuario.';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.errorRed),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _updatingUserId = null;
+        });
+      }
+    }
+  }
+
   /// Builds a card containing the user's profile details.
   Widget _buildUserCard(ManagedUser user) {
     final isAdmin = user.role == 'admin';
@@ -352,9 +437,316 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => _showEditUserDialog(user),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Editar'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryGuinda,
+                side: const BorderSide(color: AppColors.borderSubtle),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              // Account status badge.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: user.isActive
+                      ? AppColors.statusDoneBg
+                      : AppColors.statusPendingBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      user.isActive
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.block_rounded,
+                      size: 15,
+                      color: user.isActive
+                          ? AppColors.statusDoneText
+                          : AppColors.statusPendingText,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      user.isActive ? 'Activo' : 'Inactivo',
+                      style: TextStyle(
+                        color: user.isActive
+                            ? AppColors.statusDoneText
+                            : AppColors.statusPendingText,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Spacer(),
+
+              // Administrative accounts are protected from deactivation.
+              if (user.role != 'admin')
+                OutlinedButton.icon(
+                  onPressed: _updatingUserId != null
+                      ? null
+                      : () => _confirmToggleUser(user),
+                  icon: _updatingUserId == user.id
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          user.isActive
+                              ? Icons.person_off_outlined
+                              : Icons.person_add_alt_1_rounded,
+                          size: 18,
+                        ),
+                  label: Text(user.isActive ? 'Desactivar' : 'Reactivar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: user.isActive
+                        ? AppColors.errorRed
+                        : AppColors.primaryGuinda,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  /// Displays the institutional user editing form.
+  Future<void> _showEditUserDialog(ManagedUser user) async {
+    final formKey = GlobalKey<FormState>();
+
+    String fullName = user.fullName;
+    String department = user.department;
+    String selectedRole = user.role;
+
+    String? errorMessage;
+    bool isSaving = false;
+
+    final updated = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Editar usuario'),
+              content: SizedBox(
+                width: 420,
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextFormField(
+                          initialValue: user.fullName,
+                          onChanged: (value) => fullName = value,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre completo',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          validator: (value) {
+                            if ((value?.trim().length ?? 0) < 3) {
+                              return 'Ingresa un nombre válido.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          initialValue: user.department,
+                          onChanged: (value) => department = value,
+                          decoration: const InputDecoration(
+                            labelText: 'Departamento',
+                            prefixIcon: Icon(Icons.apartment_outlined),
+                          ),
+                          validator: (value) {
+                            if ((value?.trim().length ?? 0) < 2) {
+                              return 'Ingresa el departamento.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedRole,
+                          decoration: const InputDecoration(
+                            labelText: 'Rol institucional',
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'requester',
+                              child: Text('Solicitante'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'secretary',
+                              child: Text('Secretaría'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'staff',
+                              child: Text('Personal'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'admin',
+                              child: Text('Administración'),
+                            ),
+                          ],
+                          onChanged: isSaving || user.role == 'admin'
+                              ? null
+                              : (value) {
+                                  if (value != null) {
+                                    setDialogState(() {
+                                      selectedRole = value;
+                                    });
+                                  }
+                                },
+                        ),
+                        if (user.role == 'admin') ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Por seguridad, el rol de una cuenta '
+                            'administradora no puede retirarse aquí.',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                        if (errorMessage != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            errorMessage!,
+                            style: const TextStyle(
+                              color: AppColors.errorRed,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancelar'),
+                ),
+                FilledButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+
+                          if (selectedRole != user.role) {
+                            final confirmed = await showDialog<bool>(
+                              context: dialogContext,
+                              builder: (confirmationContext) {
+                                return AlertDialog(
+                                  title: const Text('Confirmar cambio de rol'),
+                                  content: const Text(
+                                    'Cambiar el rol modificará los '
+                                    'permisos del usuario. '
+                                    '¿Deseas continuar?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(
+                                        confirmationContext,
+                                        false,
+                                      ),
+                                      child: const Text('Cancelar'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(
+                                        confirmationContext,
+                                        true,
+                                      ),
+                                      child: const Text('Confirmar'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+
+                            if (confirmed != true) return;
+                          }
+
+                          if (!dialogContext.mounted) return;
+
+                          setDialogState(() {
+                            isSaving = true;
+                            errorMessage = null;
+                          });
+
+                          try {
+                            await _service.updateUser(
+                              userId: user.id,
+                              fullName: fullName,
+                              department: department,
+                              role: selectedRole,
+                            );
+
+                            if (!dialogContext.mounted) return;
+
+                            Navigator.pop(dialogContext, true);
+                          } catch (error) {
+                            if (!dialogContext.mounted) return;
+
+                            setDialogState(() {
+                              isSaving = false;
+                              errorMessage = error.toString();
+                            });
+                          }
+                        },
+                  child: Text(isSaving ? 'Guardando...' : 'Guardar cambios'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (updated == true && mounted) {
+      await _loadUsers();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Usuario actualizado correctamente.'),
+          backgroundColor: AppColors.primaryGuinda,
+        ),
+      );
+    }
   }
 
   /// Displays the institutional user registration form.

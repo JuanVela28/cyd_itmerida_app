@@ -57,16 +57,37 @@ class _LoginScreenState extends State<LoginScreen> {
           context.go('/requester');
           break;
       }
+    } on InactiveAccountException {
+      if (!mounted) return;
+
+      _showError(
+        'Tu cuenta está desactivada. '
+        'Contacta al Departamento de Comunicación y Difusión.',
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
-      _showError(
-        e.message == 'Invalid login credentials'
-            ? 'Correo o contraseña incorrectos.'
-            : e.message,
-      );
+
+      final message = e.message.toLowerCase();
+
+      if (e.code == 'user_banned' || message.contains('banned')) {
+        _showError(
+          'Tu cuenta tiene el acceso suspendido. '
+          'Contacta al Departamento de Comunicación y Difusión.',
+        );
+      } else if (message.contains('invalid login credentials')) {
+        _showError('Correo o contraseña incorrectos.');
+      } else {
+        _showError(e.message);
+      }
     } catch (e) {
+      debugPrint('Login error: $e');
+
       if (!mounted) return;
-      _showError('Error al conectar con el servidor.');
+
+      _showError(
+        'No se pudo verificar tu acceso. '
+        'Revisa la conexión e inténtalo nuevamente.',
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -273,6 +294,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 )
                               : const Text('Entrar al sistema'),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: TextButton.icon(
+                            onPressed: () => context.push('/set-password'),
+                            icon: const Icon(Icons.mark_email_read_outlined),
+                            label: const Text('Ya recibí mi invitación'),
+                          ),
                         ),
                       ],
                     ),

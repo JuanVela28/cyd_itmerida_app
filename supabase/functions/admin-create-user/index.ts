@@ -1,4 +1,3 @@
-
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -57,8 +56,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Sesión requerida." }, 401);
     }
 
-    const { data: authData, error: authError } =
-      await admin.auth.getUser(token);
+    const { data: authData, error: authError } = await admin.auth.getUser(
+      token,
+    );
 
     if (authError || !authData.user) {
       return jsonResponse({ error: "Sesión inválida." }, 401);
@@ -114,16 +114,32 @@ Deno.serve(async (req: Request) => {
     }
 
     // Create an Auth account and send an invitation email.
-    const { data: invitation, error: invitationError } =
-  await admin.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName },
-    redirectTo: "com.cyd.itmerida://auth-callback/",
-  });
+    const { data: invitation, error: invitationError } = await admin.auth.admin
+      .inviteUserByEmail(email, {
+        data: { full_name: fullName },
+        redirectTo: "com.cyd.itmerida://auth-callback/",
+      });
 
     if (invitationError || !invitation.user) {
       console.error("Invitation error:", invitationError);
+
+      if (
+        invitationError?.code === "over_email_send_rate_limit" ||
+        invitationError?.status === 429
+      ) {
+        return jsonResponse(
+          {
+            error: "Se alcanzó el límite de correos de invitación. " +
+              "Inténtalo más tarde o contacta a administración.",
+          },
+          429,
+        );
+      }
+
       return jsonResponse(
-        { error: "No se pudo enviar la invitación." },
+        {
+          error: "No se pudo enviar la invitación.",
+        },
         400,
       );
     }
@@ -138,12 +154,14 @@ Deno.serve(async (req: Request) => {
         full_name: fullName,
         department: department,
         role: role,
+        must_set_password: true,
       });
 
     if (profileError) {
       // Compensating action if profile creation fails.
-      const { error: rollbackError } =
-        await admin.auth.admin.deleteUser(userId);
+      const { error: rollbackError } = await admin.auth.admin.deleteUser(
+        userId,
+      );
 
       console.error("Profile creation error:", profileError);
 
