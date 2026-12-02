@@ -309,61 +309,18 @@ class _RequestHistoryScreenState extends State<RequestHistoryScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       body: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 24, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Regresar',
-                    onPressed: () => context.pop(),
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.primaryGuinda,
-                    ),
-                  ),
-                  const Expanded(
-                    child: Center(
-                      child: InstitutionalLogos(
-                        height: 44,
-                        withBackground: true,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'REGISTRO INSTITUCIONAL',
-                    style: TextStyle(
-                      color: AppColors.secondaryGold,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11,
-                    ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Historial de solicitudes',
-                    style: TextStyle(
-                      color: AppColors.textDark,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
+            InstitutionalPageHeader(
+              eyebrow: 'REGISTRO INSTITUCIONAL',
+              title: 'Historial de solicitudes',
+              onBack: () => context.pop(),
             ),
 
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
               child: TextField(
                 controller: _searchController,
                 onChanged: (value) {

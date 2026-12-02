@@ -3,19 +3,22 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/schedule/schedule_service.dart';
 import '../../shared/models/schedule_event_model.dart';
-import 'create_event_screen.dart';
-import 'event_detail_sheet.dart';
 import '../../shared/widgets/institutional_logos.dart';
 import '../../shared/widgets/role_account_header.dart';
+import 'create_event_screen.dart';
+import 'event_detail_sheet.dart';
 
 class ScheduleScreen extends StatefulWidget {
+  /// Permite ocultar el botón '+' si quien entra es rol 'staff' (solo consulta)
   final bool canCreateEvents;
   final String? roleLabel;
+  final DateTime? initialDate;
 
   const ScheduleScreen({
     super.key,
     this.canCreateEvents = true,
     this.roleLabel,
+    this.initialDate,
   });
 
   @override
@@ -33,20 +36,31 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _selectedDate = DateTime(now.year, now.month, now.day);
+    final target = widget.initialDate ?? DateTime.now();
+    _selectedDate = DateTime(target.year, target.month, target.day);
     _weekStart = _getMondayOfWeek(_selectedDate);
     _loadWeekEvents();
   }
 
   DateTime _getMondayOfWeek(DateTime date) {
-    return date.subtract(Duration(days: date.weekday - 1));
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).subtract(Duration(days: date.weekday - 1));
   }
 
   Future<void> _loadWeekEvents() async {
     setState(() => _isLoading = true);
     try {
-      final weekEnd = _weekStart.add(const Duration(days: 6));
+      final weekEnd = DateTime(
+        _weekStart.year,
+        _weekStart.month,
+        _weekStart.day + 6,
+        23,
+        59,
+        59,
+      );
       final events = await _scheduleService.getEventsInRange(
         start: _weekStart,
         end: weekEnd,
@@ -150,31 +164,111 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       body: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Identidad institucional compartida por todos los roles.
-
-            // Encabezado institucional con navegación.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 24, 0),
-              child: Row(
+            InstitutionalPageHeader(
+              eyebrow: _monthYearLabel(_selectedDate),
+              title: 'Agenda',
+              backTooltip: 'Regresar al panel',
+              onBack: Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null,
+              trailing: widget.canCreateEvents
+                  ? Material(
+                      color: AppColors.secondaryGold,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          final created = await showModalBottomSheet<bool>(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) =>
+                                CreateEventSheet(initialDate: _selectedDate),
+                          );
+                          if (created == true) {
+                            _loadWeekEvents();
+                          }
+                        },
+                        child: const SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Icon(
+                            Icons.add_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
+              bottomContent: Row(
                 children: [
-                  if (Navigator.of(context).canPop())
-                    IconButton(
-                      tooltip: 'Regresar al panel',
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.primaryGuinda,
+                  InkWell(
+                    onTap: () => _changeWeek(-1),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.chevron_left_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 2),
+                          Text(
+                            'Semana anterior',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-
-                  const Expanded(
-                    child: Center(
-                      child: InstitutionalLogos(
-                        height: 44,
-                        withBackground: true,
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => _changeWeek(1),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        children: [
+                          Text(
+                            'Siguiente semana',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(width: 2),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -189,98 +283,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     ? 'Gestiona la programación de actividades institucionales.'
                     : 'Consulta las actividades de la agenda institucional.',
               ),
-            // 1. Encabezado superior (Mes/Año, Título "Agenda" y botón '+')
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            _monthYearLabel(_selectedDate),
-                            style: const TextStyle(
-                              color: AppColors.secondaryGold,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Flechas sutiles para cambiar de semana
-                          InkWell(
-                            onTap: () => _changeWeek(-1),
-                            borderRadius: BorderRadius.circular(8),
-                            child: const Padding(
-                              padding: EdgeInsets.all(2),
-                              child: Icon(
-                                Icons.chevron_left_rounded,
-                                size: 20,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => _changeWeek(1),
-                            borderRadius: BorderRadius.circular(8),
-                            child: const Padding(
-                              padding: EdgeInsets.all(2),
-                              child: Icon(
-                                Icons.chevron_right_rounded,
-                                size: 20,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Agenda',
-                        style: TextStyle(
-                          color: AppColors.textDark,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (widget.canCreateEvents)
-                    Material(
-                      color: AppColors.primaryGuinda,
-                      borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () async {
-                          final created = await showModalBottomSheet<bool>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) =>
-                                CreateEventSheet(initialDate: _selectedDate),
-                          );
-                          if (created == true) {
-                            _loadWeekEvents();
-                          }
-                        },
-                        child: const SizedBox(
-                          width: 52,
-                          height: 52,
-                          child: Icon(
-                            Icons.add_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+
+            const SizedBox(height: 16),
 
             // 2. Tira semanal de días (LUN - DOM)
             Padding(
@@ -361,7 +365,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
             const SizedBox(height: 24),
 
-            // 3. Sub-encabezado del día seleccionado ("Hoy" + contador)
+            // 3. Sub-encabezado del día seleccionado
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
@@ -540,7 +544,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
           const SizedBox(width: 8),
 
-          // Columna derecha: Tarjeta del evento (tocable para ver detalle / gestionar)
+          // Columna derecha: Tarjeta del evento
           Expanded(
             child: GestureDetector(
               onTap: () async {

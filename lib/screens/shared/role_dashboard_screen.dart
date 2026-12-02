@@ -8,6 +8,7 @@ import '../../features/requests/request_management_service.dart';
 import '../../features/schedule/schedule_service.dart';
 import '../../shared/models/schedule_event_model.dart';
 import '../../shared/widgets/institutional_logos.dart';
+import '../../shared/widgets/notification_bell.dart';
 
 import 'package:flutter/services.dart';
 
@@ -94,7 +95,7 @@ class _RoleDashboardState extends State<_RoleDashboard> {
 
       final events = await _scheduleService.getEventsInRange(
         start: now,
-        end: now.add(const Duration(days: 6)),
+        end: now.add(const Duration(days: 30)),
       );
 
       int pending = 0;
@@ -225,6 +226,9 @@ class _RoleDashboardState extends State<_RoleDashboard> {
           Row(
             children: [
               const Expanded(child: InstitutionalLogos(height: 52)),
+              NotificationBell(
+                role: widget.isSecretary ? 'secretary' : 'staff',
+              ),
               IconButton(
                 tooltip: 'Cerrar sesión',
                 onPressed: _isSigningOut ? null : _signOut,

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/auth/auth_service.dart';
 import '../../shared/widgets/institutional_logos.dart';
+import '../../shared/widgets/notification_bell.dart';
 
 class RequesterHomeScreen extends StatefulWidget {
   const RequesterHomeScreen({super.key});
@@ -123,10 +124,10 @@ class _RequesterHomeScreenState extends State<RequesterHomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Identidad institucional.
-              const Flexible(child: InstitutionalLogos(height: 52)),
+              const Expanded(child: InstitutionalLogos(height: 52)),
+              const NotificationBell(role: 'requester'),
               IconButton(
                 onPressed: _isSigningOut ? null : _signOut,
                 tooltip: 'Cerrar sesión',
@@ -224,7 +225,7 @@ class _RequesterHomeScreenState extends State<RequesterHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'BIENVENIDO A CyD',
+                    'BIENVENIDO(A)',
                     style: TextStyle(
                       color: AppColors.secondaryGold,
                       fontSize: 10,

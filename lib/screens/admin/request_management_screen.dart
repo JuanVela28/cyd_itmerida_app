@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -106,81 +107,24 @@ class _RequestManagementScreenState extends State<RequestManagementScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       body: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Logotipos institucionales.
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Center(
-                child: InstitutionalLogos(height: 44, withBackground: true),
+            InstitutionalPageHeader(
+              eyebrow: 'GESTIÓN DE TRÁMITES',
+              title: 'Solicitudes',
+              onBack: Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null,
+              trailing: IconButton(
+                onPressed: _loadRequests,
+                icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                tooltip: 'Actualizar lista',
               ),
             ),
 
-            // Encabezado limpio estilo Figma
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 24, 12),
-              child: Row(
-                children: [
-                  if (Navigator.of(context).canPop()) ...[
-                    Material(
-                      color: AppColors.surfaceWhite,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: const BorderSide(color: AppColors.borderSubtle),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => Navigator.of(context).pop(),
-                        child: const SizedBox(
-                          width: 42,
-                          height: 42,
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            color: AppColors.textDark,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                  ],
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'GESTIÓN DE TRÁMITES',
-                          style: TextStyle(
-                            color: AppColors.secondaryGold,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Solicitudes',
-                          style: TextStyle(
-                            color: AppColors.textDark,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _loadRequests,
-                    icon: const Icon(
-                      Icons.refresh_rounded,
-                      color: AppColors.primaryGuinda,
-                    ),
-                    tooltip: 'Actualizar lista',
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 16),
 
             // Barra de filtros por estado
             SizedBox(
@@ -396,11 +340,8 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
 
   String _formatDate(String? raw) {
     if (raw == null || raw.isEmpty) return 'Sin fecha';
-
     final date = DateTime.tryParse(raw);
-
     if (date == null) return raw;
-
     return '${date.day.toString().padLeft(2, '0')}/'
         '${date.month.toString().padLeft(2, '0')}/'
         '${date.year}';
@@ -437,7 +378,6 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
     }
   }
 
-  /// Abre el modal prellenado con un servicio específico de la solicitud
   Future<void> _openScheduleSingleService(RequestItemDetail item) async {
     DateTime initialDate = DateTime.now().add(const Duration(days: 1));
     if (item.requiredDate != null) {
@@ -504,7 +444,7 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
       decoration: const BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -515,20 +455,12 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
           Container(
             width: 40,
             height: 4,
-            margin: const EdgeInsets.only(bottom: 16),
+            margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
               color: AppColors.borderSubtle,
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-
-          // Logotipos institucionales.
-          const Center(
-            child: InstitutionalLogos(height: 40, withBackground: true),
-          ),
-
-          const SizedBox(height: 12),
-
           Row(
             children: [
               Container(
@@ -556,11 +488,13 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
                   Icons.close_rounded,
                   color: AppColors.textMuted,
                 ),
+                tooltip: 'Cerrar',
               ),
             ],
           ),
           Expanded(
             child: ListView(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
               children: [
                 Text(
                   req.activityName,
@@ -580,7 +514,6 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
                   ),
                 ),
                 const SizedBox(height: 18),
-
                 const Text(
                   'Servicios solicitados',
                   style: TextStyle(
@@ -743,7 +676,6 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
                     ),
                   );
                 }),
-
                 if (req.attachments.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   const Text(
@@ -786,54 +718,71 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
               ],
             ),
           ),
-
-          const SizedBox(height: 14),
-
-          if (widget.canChangeStatus && _isProcessing)
-            const CircularProgressIndicator(color: AppColors.primaryGuinda)
-          else if (widget.canChangeStatus)
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _updateStatus('completed'),
-                    icon: const Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 18,
-                    ),
-                    label: const Text('Atendida'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.statusDoneText,
-                      side: BorderSide(
-                        color: AppColors.statusDoneText.withValues(alpha: 0.4),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () {
+              final router = GoRouter.of(context);
+              final role = widget.canChangeStatus ? 'admin' : 'secretary';
+              Navigator.of(context).pop(false);
+              router.push('/$role/feedback/${req.id}');
+            },
+            icon: const Icon(Icons.forum_outlined),
+            label: const Text('Feedback de solicitud'),
+          ),
+          if (widget.canChangeStatus) ...[
+            const SizedBox(height: 12),
+            if (_isProcessing)
+              const Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.primaryGuinda,
+                ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _updateStatus('completed'),
+                      icon: const Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 18,
                       ),
-                      minimumSize: const Size(0, 46),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                      label: const Text('Atendida'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.statusDoneText,
+                        side: BorderSide(
+                          color: AppColors.statusDoneText.withValues(
+                            alpha: 0.4,
+                          ),
+                        ),
+                        minimumSize: const Size(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _updateStatus('rejected'),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    label: const Text('Rechazar'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.errorRed,
-                      side: BorderSide(
-                        color: AppColors.errorRed.withValues(alpha: 0.4),
-                      ),
-                      minimumSize: const Size(0, 46),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _updateStatus('rejected'),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: const Text('Rechazar'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.errorRed,
+                        side: BorderSide(
+                          color: AppColors.errorRed.withValues(alpha: 0.4),
+                        ),
+                        minimumSize: const Size(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+          ],
         ],
       ),
     );
@@ -986,7 +935,7 @@ class _ScheduleFromRequestSheetState extends State<_ScheduleFromRequestSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + bottomInset),
+      padding: EdgeInsets.fromLTRB(24, 14, 24, 24 + bottomInset),
       decoration: const BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -996,23 +945,39 @@ class _ScheduleFromRequestSheetState extends State<_ScheduleFromRequestSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Logotipos institucionales.
-            const Center(
-              child: InstitutionalLogos(height: 40, withBackground: true),
-            ),
-
-            const SizedBox(height: 16),
-
-            const Text(
-              'Agendar en calendario CyD',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.borderSubtle,
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
-
-            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Agendar en calendario CyD',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _titleController,
               decoration: const InputDecoration(labelText: 'Título en agenda'),

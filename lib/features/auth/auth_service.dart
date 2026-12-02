@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../notifications/notification_service.dart';
+
 class InactiveAccountException implements Exception {
   const InactiveAccountException();
 
@@ -12,6 +14,9 @@ class InactiveAccountException implements Exception {
 
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
+
+  // Servicio de notificaciones Firebase.
+  final NotificationService _notificationService = NotificationService();
 
   User? get currentUser => _supabase.auth.currentUser;
 
@@ -28,7 +33,13 @@ class AuthService {
       throw Exception('No se pudo iniciar sesión.');
     }
 
-    return await getCurrentUserRole();
+    // Validate the account and retrieve its role.
+    final role = await getCurrentUserRole();
+
+    // Initialize Firebase notifications and synchronize the FCM token.
+    await _notificationService.initializeAndSyncToken();
+
+    return role;
   }
 
   /// Validates the account status and returns the current role.
@@ -73,10 +84,15 @@ class AuthService {
     if (fullName == null || fullName.trim().isEmpty) {
       return 'Administración';
     }
+
     return fullName.trim();
   }
 
   Future<void> signOut() async {
-    await _supabase.auth.signOut();
+    try {
+      await _notificationService.clearToken();
+    } finally {
+      await _supabase.auth.signOut();
+    }
   }
 }

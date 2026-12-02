@@ -40,6 +40,29 @@ class ScheduleService {
         .toList();
   }
 
+  /// Obtiene las próximas actividades programadas desde hoy en adelante
+  Future<List<ScheduleEventModel>> getUpcomingEvents({int limit = 5}) async {
+    final now = DateTime.now();
+    final startOfTodayIso = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).toUtc().toIso8601String();
+
+    final response = await _supabase
+        .from('schedule_events')
+        .select()
+        .gte('start_time', startOfTodayIso)
+        .neq('status', 'cancelled')
+        .neq('status', 'done')
+        .order('start_time', ascending: true)
+        .limit(limit);
+
+    return (response as List)
+        .map((item) => ScheduleEventModel.fromJson(item))
+        .toList();
+  }
+
   /// Crea un evento institucional independiente (o vinculado a solicitud)
   Future<void> createEvent({
     required String title,

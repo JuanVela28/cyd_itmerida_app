@@ -253,6 +253,16 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                     '${_formatDate(request.requestDate)}',
                   ),
                   const SizedBox(height: 24),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final router = GoRouter.of(context);
+                      Navigator.pop(sheetContext);
+                      router.push('/requester/feedback/${request.id}');
+                    },
+                    icon: const Icon(Icons.forum_outlined),
+                    label: const Text('Comentarios de la solicitud'),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
                     'Servicios (${request.services.length})',
                     style: Theme.of(context).textTheme.titleMedium,

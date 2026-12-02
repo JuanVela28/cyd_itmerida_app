@@ -113,73 +113,40 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   /// Builds the institutional header.
   Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Regresar',
-                onPressed: () => context.go('/admin'),
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.primaryGuinda,
-                ),
-              ),
-              const Expanded(
-                child: Center(
-                  child: InstitutionalLogos(height: 42, withBackground: true),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Actualizar usuarios',
-                onPressed: _isLoading ? null : () => _loadUsers(),
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  color: AppColors.primaryGuinda,
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InstitutionalPageHeader(
+          eyebrow: 'ADMINISTRACIÓN',
+          title: 'Gestión de usuarios',
+          subtitle: 'Consulta los usuarios institucionales registrados.',
+          onBack: () => context.go('/admin'),
+          trailing: IconButton(
+            tooltip: 'Actualizar usuarios',
+            onPressed: _isLoading ? null : () => _loadUsers(),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'ADMINISTRACIÓN',
-            style: TextStyle(
-              color: AppColors.secondaryGold,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
+          bottomContent: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              _isLoading
+                  ? 'Consultando usuarios...'
+                  : '${_users.length} usuarios registrados',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const SizedBox(height: 5),
-          const Text(
-            'Gestión de usuarios',
-            style: TextStyle(
-              color: AppColors.textDark,
-              fontSize: 25,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Consulta los usuarios institucionales registrados.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            _isLoading
-                ? 'Consultando usuarios...'
-                : '${_users.length} usuarios registrados',
-            style: const TextStyle(
-              color: AppColors.primaryGuinda,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: _showCreateUserDialog,
@@ -192,8 +159,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -942,6 +909,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             _buildHeader(),
