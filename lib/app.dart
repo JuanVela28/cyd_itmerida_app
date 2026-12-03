@@ -16,6 +16,7 @@ import 'screens/admin/user_management_screen.dart';
 import 'screens/auth/set_password_screen.dart';
 import 'features/auth/auth_service.dart';
 import 'screens/shared/notification_center_screen.dart';
+import 'screens/shared/feedback_conversation_screen.dart';
 
 import 'dart:async';
 
@@ -173,7 +174,12 @@ final GoRouter _router = GoRouter(
       path: '/admin/users',
       builder: (context, state) => const UserManagementScreen(),
     ),
-
+    GoRoute(
+      path: '/admin/feedback/:requestId',
+      builder: (context, state) => FeedbackConversationScreen(
+        requestId: state.pathParameters['requestId']!,
+      ),
+    ),
     // ==================================
     // SECRETARÍA
     // ==================================
@@ -203,7 +209,12 @@ final GoRouter _router = GoRouter(
       path: '/secretary/history',
       builder: (context, state) => const RequestHistoryScreen(),
     ),
-
+    GoRoute(
+      path: '/secretary/feedback/:requestId',
+      builder: (context, state) => FeedbackConversationScreen(
+        requestId: state.pathParameters['requestId']!,
+      ),
+    ),
     // ==================================
     // STAFF / PERSONAL
     // ==================================
@@ -242,6 +253,12 @@ final GoRouter _router = GoRouter(
     GoRoute(
       path: '/requester/requests',
       builder: (context, state) => const MyRequestsScreen(),
+    ),
+    GoRoute(
+      path: '/requester/feedback/:requestId',
+      builder: (context, state) => FeedbackConversationScreen(
+        requestId: state.pathParameters['requestId']!,
+      ),
     ),
   ],
 );

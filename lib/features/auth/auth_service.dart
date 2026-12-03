@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
 import '../notifications/notification_service.dart';
 
@@ -91,8 +92,10 @@ class AuthService {
   Future<void> signOut() async {
     try {
       await _notificationService.clearToken();
-    } finally {
-      await _supabase.auth.signOut();
+    } catch (error) {
+      debugPrint('No se pudo limpiar el token FCM: $error');
     }
+
+    await _supabase.auth.signOut();
   }
 }

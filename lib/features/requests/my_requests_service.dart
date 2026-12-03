@@ -47,13 +47,36 @@ class MyRequestService {
 class MyRequestAttachment {
   final String fileName;
   final String category;
+  final DateTime? deletedAt;
+  final String? deletionReason;
 
-  const MyRequestAttachment({required this.fileName, required this.category});
+  const MyRequestAttachment({
+    required this.fileName,
+    required this.category,
+    this.deletedAt,
+    this.deletionReason,
+  });
+
+  // Determina si el archivo ya fue eliminado.
+  bool get isDeleted => deletedAt != null;
+
+  // Motivo que se mostrará al solicitante.
+  String get deletionLabel {
+    if (!isDeleted) return '';
+
+    return switch (deletionReason) {
+      'automatic_retention' => 'Eliminado por política de conservación',
+      'manual' => 'Eliminado por administración',
+      _ => 'Archivo eliminado',
+    };
+  }
 
   factory MyRequestAttachment.fromJson(Map<String, dynamic> json) {
     return MyRequestAttachment(
       fileName: json['file_name']?.toString() ?? 'Archivo',
       category: json['category']?.toString() ?? 'general_reference',
+      deletedAt: DateTime.tryParse(json['deleted_at']?.toString() ?? ''),
+      deletionReason: json['deletion_reason']?.toString(),
     );
   }
 }
@@ -180,9 +203,11 @@ class MyRequestsService {
             services ( name )
           ),
           attachments (
-            id,
-            file_name,
-            category
+          id,
+          file_name,
+          category,
+          deleted_at,
+          deletion_reason
           ),
           request_history (
             id,

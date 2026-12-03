@@ -53,6 +53,8 @@ class RequestAttachmentItem {
   final String fileUrl;
   final String? fileType;
   final String category;
+  final DateTime? deletedAt;
+  final String? deletionReason;
 
   const RequestAttachmentItem({
     required this.id,
@@ -60,15 +62,25 @@ class RequestAttachmentItem {
     required this.fileUrl,
     this.fileType,
     required this.category,
+    this.deletedAt,
+    this.deletionReason,
   });
 
+  bool get isDeleted => deletedAt != null;
+
   factory RequestAttachmentItem.fromJson(Map<String, dynamic> json) {
+    final deletedAtValue = json['deleted_at'];
+
     return RequestAttachmentItem(
       id: json['id'].toString(),
       fileName: json['file_name'] as String? ?? 'Archivo',
       fileUrl: json['file_url'] as String? ?? '',
       fileType: json['file_type'] as String?,
       category: json['category'] as String? ?? 'general_reference',
+      deletedAt: deletedAtValue == null
+          ? null
+          : DateTime.tryParse(deletedAtValue.toString())?.toLocal(),
+      deletionReason: json['deletion_reason'] as String?,
     );
   }
 }
@@ -163,12 +175,14 @@ class RequestManagementService {
         services ( name )
       ),
       attachments (
-        id,
-        file_name,
-        file_url,
-        file_type,
-        category
-      )
+  id,
+  file_name,
+  file_url,
+  file_type,
+  category,
+  deleted_at,
+  deletion_reason
+)
     ''');
 
     if (statusFilter != null && statusFilter != 'all') {
@@ -232,5 +246,35 @@ class RequestManagementService {
     return await _supabase.storage
         .from('request-attachments')
         .createSignedUrl(storagePath, 3600);
+  }
+
+  /// Elimina un adjunto mediante una Edge Function segura.
+  ///
+  /// La función comprueba que el usuario sea administrador,
+  /// elimina el archivo de Storage y conserva su historial.
+  Future<void> deleteAttachment({required String attachmentId}) async {
+    if (_supabase.auth.currentUser == null) {
+      throw StateError('Debes iniciar sesión.');
+    }
+
+    try {
+      final response = await _supabase.functions.invoke(
+        'admin-delete-attachment',
+        body: {'attachment_id': attachmentId, 'confirm': true},
+      );
+
+      final result = response.data;
+
+      if (result is! Map || result['success'] != true) {
+        final message = result is Map ? result['error']?.toString() : null;
+
+        throw StateError(message ?? 'No se pudo eliminar el archivo.');
+      }
+    } on FunctionException catch (error) {
+      throw StateError(
+        'Error al eliminar el archivo: '
+        '${error.reasonPhrase ?? error.toString()}',
+      );
+    }
   }
 }

@@ -316,16 +316,50 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                   const SizedBox(height: 8),
                   if (request.attachments.isEmpty)
                     const Text('Sin archivos registrados.'),
-                  ...request.attachments.map(
-                    (attachment) => ListTile(
-                      leading: const Icon(
-                        Icons.attach_file,
-                        color: AppColors.primaryGuinda,
+
+                  ...request.attachments.map((attachment) {
+                    final isDeleted = attachment.isDeleted;
+
+                    return ListTile(
+                      leading: Icon(
+                        isDeleted
+                            ? Icons.file_download_off_outlined
+                            : Icons.attach_file,
+                        color: isDeleted
+                            ? AppColors.textMuted
+                            : AppColors.primaryGuinda,
                       ),
-                      title: Text(attachment.fileName),
-                      subtitle: Text(_attachmentCategory(attachment.category)),
-                    ),
-                  ),
+
+                      // Conservar el nombre del documento.
+                      title: Text(
+                        attachment.fileName,
+                        style: TextStyle(
+                          color: isDeleted
+                              ? AppColors.textMuted
+                              : AppColors.textDark,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      subtitle: Text(
+                        isDeleted
+                            ? '${_attachmentCategory(attachment.category)}\n'
+                                  '${attachment.deletionLabel}\n'
+                                  'Archivo no disponible para descarga.'
+                            : _attachmentCategory(attachment.category),
+                      ),
+
+                      // Solo mostrar el indicador de eliminación
+                      // cuando el documento ya no existe.
+                      trailing: isDeleted
+                          ? const Icon(
+                              Icons.info_outline_rounded,
+                              color: AppColors.textMuted,
+                            )
+                          : null,
+                    );
+                  }),
+
                   const SizedBox(height: 24),
                   Text(
                     'Historial de movimientos',

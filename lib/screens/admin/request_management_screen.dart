@@ -436,6 +436,70 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
     }
   }
 
+  Future<void> _deleteAttachment(RequestAttachmentItem attachment) async {
+    if (!widget.canChangeStatus || _isProcessing || attachment.isDeleted) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar archivo'),
+        content: Text(
+          '¿Estás seguro de eliminar "${attachment.fileName}"?\n\n'
+          'Esta acción eliminará el archivo de Supabase Storage. '
+          'Se conservará su registro en el historial, '
+          'pero ya no podrá descargarse.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
+            child: const Text('Eliminar archivo'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isProcessing = true);
+
+    try {
+      await widget.service.deleteAttachment(attachmentId: attachment.id);
+
+      if (!mounted) return;
+
+      final messenger = ScaffoldMessenger.of(context);
+
+      // Cerrar el detalle y actualizar la lista principal.
+      Navigator.of(context).pop(true);
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Archivo eliminado: ${attachment.fileName}'),
+          backgroundColor: AppColors.statusDoneText,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() => _isProcessing = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo eliminar: $error'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final req = widget.request;
@@ -710,8 +774,41 @@ class _RequestDetailBottomSheetState extends State<_RequestDetailBottomSheet> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      trailing: const Icon(Icons.copy_rounded, size: 18),
-                      onTap: () => _copySignedLink(att),
+
+                      subtitle: att.isDeleted
+                          ? const Text(
+                              'Archivo eliminado. No disponible para descarga.',
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
+                            )
+                          : null,
+                      trailing: att.isDeleted
+                          ? const Icon(
+                              Icons.block_rounded,
+                              color: AppColors.textMuted,
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.copy_rounded, size: 18),
+                                if (widget.canChangeStatus)
+                                  IconButton(
+                                    tooltip: 'Eliminar archivo',
+                                    onPressed: _isProcessing
+                                        ? null
+                                        : () => _deleteAttachment(att),
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: AppColors.errorRed,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                      onTap: att.isDeleted || _isProcessing
+                          ? null
+                          : () => _copySignedLink(att),
                     );
                   }),
                 ],
